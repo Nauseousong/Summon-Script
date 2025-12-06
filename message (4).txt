@@ -1,0 +1,333 @@
+-- LocalScript (place in StarterPlayerScripts)
+-- One file: movable multi-page UI with sidebar navigation, premium token unlock, and working feature buttons.
+
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+-- STATE
+local premiumUnlocked = false
+
+-- UI ROOT
+local gui = Instance.new("ScreenGui")
+gui.Name = "SylixControlPanel"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+-- MAIN PANEL (movable)
+local panel = Instance.new("Frame")
+panel.Name = "MainPanel"
+panel.Size = UDim2.new(0.7, 0, 0.7, 0)
+panel.Position = UDim2.new(0.15, 0, 0.15, 0)
+panel.BackgroundColor3 = Color3.fromRGB(26, 26, 30)
+panel.Active = true
+panel.Draggable = true
+panel.Parent = gui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 12)
+corner.Parent = panel
+
+local stroke = Instance.new("UIStroke")
+stroke.Thickness = 2
+stroke.Color = Color3.fromRGB(0, 170, 255)
+stroke.Parent = panel
+
+-- HEADER
+local header = Instance.new("TextLabel")
+header.Size = UDim2.new(1, -10, 0, 40)
+header.Position = UDim2.new(0, 10, 0, 6)
+header.BackgroundTransparency = 1
+header.Text = "Sylix Control Panel"
+header.Font = Enum.Font.GothamBold
+header.TextColor3 = Color3.fromRGB(255, 255, 255)
+header.TextScaled = true
+header.TextXAlignment = Enum.TextXAlignment.Left
+header.Parent = panel
+
+-- SIDEBAR (pages)
+local sidebar = Instance.new("Frame")
+sidebar.Name = "Sidebar"
+sidebar.Size = UDim2.new(0.25, 0, 1, -50)
+sidebar.Position = UDim2.new(0, 0, 0, 50)
+sidebar.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
+sidebar.Parent = panel
+
+local sideCorner = Instance.new("UICorner")
+sideCorner.CornerRadius = UDim.new(0, 12)
+sideCorner.Parent = sidebar
+
+local sideLayout = Instance.new("UIListLayout")
+sideLayout.Padding = UDim.new(0, 8)
+sideLayout.FillDirection = Enum.FillDirection.Vertical
+sideLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+sideLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+sideLayout.Parent = sidebar
+
+-- CONTENT AREA
+local content = Instance.new("Frame")
+content.Name = "Content"
+content.Size = UDim2.new(0.75, -20, 1, -50)
+content.Position = UDim2.new(0.25, 20, 0, 50)
+content.BackgroundColor3 = Color3.fromRGB(34, 34, 40)
+content.Parent = panel
+
+local contentCorner = Instance.new("UICorner")
+contentCorner.CornerRadius = UDim.new(0, 12)
+contentCorner.Parent = content
+
+-- UTILITIES
+local function clearContent()
+    for _, c in ipairs(content:GetChildren()) do
+        if not c:IsA("UICorner") then
+            c:Destroy()
+        end
+    end
+end
+
+local function makeSideButton(text, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -16, 0, 40)
+    btn.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextScaled = true
+    btn.Text = text
+    btn.Parent = sidebar
+
+    local bCorner = Instance.new("UICorner")
+    bCorner.CornerRadius = UDim.new(0, 10)
+    bCorner.Parent = btn
+
+    btn.MouseButton1Click:Connect(callback)
+    return btn
+end
+
+local function makeContentButton(text, yOrder, color, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0.6, 0, 0, 42)
+    btn.Position = UDim2.new(0.2, 0, 0, 20 + (yOrder - 1) * 54)
+    btn.BackgroundColor3 = color or Color3.fromRGB(0, 200, 120)
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextScaled = true
+    btn.Text = text
+    btn.Parent = content
+
+    local bCorner = Instance.new("UICorner")
+    bCorner.CornerRadius = UDim.new(0, 10)
+    bCorner.Parent = btn
+
+    btn.MouseButton1Click:Connect(callback)
+    return btn
+end
+
+local function playerPos()
+    local char = player.Character or player.CharacterAdded:Wait()
+    local root = char:FindFirstChild("HumanoidRootPart")
+    return root and root.Position or Vector3.new(0, 5, 0)
+end
+
+-- FEATURE IMPLEMENTATIONS (safe/fun)
+local function spawnRig()
+    local model = Instance.new("Model")
+    model.Name = "SylixRig"
+    local torso = Instance.new("Part")
+    torso.Name = "Torso"
+    torso.Size = Vector3.new(3, 5, 2)
+    torso.Position = playerPos() + Vector3.new(0, 6, 0)
+    torso.Anchored = true
+    torso.Color = Color3.fromRGB(80, 80, 255)
+    torso.Material = Enum.Material.Neon
+    torso.Parent = model
+    model.Parent = workspace
+end
+
+local function spawnBlockKillTouch()
+    local part = Instance.new("Part")
+    part.Name = "Guest666Block"
+    part.Size = Vector3.new(6, 1, 6)
+    part.Position = playerPos() + Vector3.new(0, 4, 0)
+    part.Anchored = true
+    part.Color = Color3.fromRGB(0, 0, 0)
+    part.Parent = workspace
+
+    local billboard = Instance.new("BillboardGui")
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Parent = part
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, 0, 1, 0)
+    label.BackgroundTransparency = 1
+    label.Text = "Guest 666"
+    label.Font = Enum.Font.GothamBold
+    label.TextScaled = true
+    label.TextColor3 = Color3.fromRGB(255, 0, 0)
+    label.Parent = billboard
+
+    part.Touched:Connect(function(hit)
+        local hum = hit.Parent and hit.Parent:FindFirstChildOfClass("Humanoid")
+        if hum then hum.Health = 0 end
+    end)
+end
+
+local function playScarySound()
+    local sound = Instance.new("Sound")
+    sound.SoundId = "rbxassetid://91244853" -- replace with your asset ID
+    sound.Volume = 1
+    sound.Parent = workspace
+    sound:Play()
+    game:GetService("Debris"):AddItem(sound, 6)
+end
+
+local function playMusic()
+    local sound = Instance.new("Sound")
+    sound.SoundId = "rbxassetid://184673165" -- replace with your asset ID
+    sound.Volume = 0.8
+    sound.Parent = workspace
+    sound:Play()
+    game:GetService("Debris"):AddItem(sound, 15)
+end
+
+local function spawnChair()
+    local seat = Instance.new("Seat")
+    seat.Size = Vector3.new(4, 2, 4)
+    seat.Position = playerPos() + Vector3.new(0, 4, 0)
+    seat.Anchored = true
+    seat.Color = Color3.fromRGB(180, 180, 180)
+    seat.Parent = workspace
+end
+
+local function spawnShootingParticles()
+    local part = Instance.new("Part")
+    part.Size = Vector3.new(2, 2, 2)
+    part.Position = playerPos() + Vector3.new(0, 6, 0)
+    part.Anchored = true
+    part.Color = Color3.fromRGB(255, 0, 0)
+    part.Material = Enum.Material.Neon
+    part.Parent = workspace
+
+    local emitter = Instance.new("ParticleEmitter")
+    emitter.Texture = "rbxassetid://243660364" -- sparkle texture example
+    emitter.Rate = 80
+    emitter.Speed = NumberRange.new(40, 70)
+    emitter.Lifetime = NumberRange.new(1, 2)
+    emitter.SpreadAngle = Vector2.new(45, 45)
+    emitter.LightEmission = 0.6
+    emitter.Parent = part
+
+    game:GetService("Debris"):AddItem(part, 10)
+end
+
+local function spawnNeonDecoration()
+    local plate = Instance.new("Part")
+    plate.Size = Vector3.new(8, 1, 8)
+    plate.Position = playerPos() + Vector3.new(0, 3, 0)
+    plate.Anchored = true
+    plate.Material = Enum.Material.Neon
+    plate.Color = Color3.fromRGB(0, 255, 255)
+    plate.Parent = workspace
+end
+
+-- PAGES
+local function showMustReadPage()
+    clearContent()
+
+    local info = Instance.new("TextLabel")
+    info.Size = UDim2.new(1, -20, 0, 120)
+    info.Position = UDim2.new(0, 10, 0, 20)
+    info.BackgroundTransparency = 1
+    info.Text = "Coming soon!\nSome features are out now.\nPremium is out."
+    info.Font = Enum.Font.GothamBold
+    info.TextColor3 = Color3.fromRGB(255, 255, 255)
+    info.TextScaled = true
+    info.TextWrapped = true
+    info.Parent = content
+
+    local tokenBox = Instance.new("TextBox")
+    tokenBox.Size = UDim2.new(0.6, 0, 0, 42)
+    tokenBox.Position = UDim2.new(0.2, 0, 0, 160)
+    tokenBox.PlaceholderText = "Enter premium token..."
+    tokenBox.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+    tokenBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+    tokenBox.Font = Enum.Font.Gotham
+    tokenBox.TextScaled = true
+    tokenBox.Parent = content
+
+    local tokenCorner = Instance.new("UICorner")
+    tokenCorner.CornerRadius = UDim.new(0, 8)
+    tokenCorner.Parent = tokenBox
+
+    local enterBtn = makeContentButton("Enter Premium", 4, Color3.fromRGB(0, 200, 100), function()
+        if string.lower(tokenBox.Text) == "vip22" then
+            premiumUnlocked = true
+
+            local ok = Instance.new("TextLabel")
+            ok.Size = UDim2.new(1, -20, 0, 36)
+            ok.Position = UDim2.new(0, 10, 0, 210)
+            ok.BackgroundTransparency = 1
+            ok.Text = "Premium Unlocked! Explore the Premium page."
+            ok.Font = Enum.Font.GothamBold
+            ok.TextColor3 = Color3.fromRGB(255, 215, 0)
+            ok.TextScaled = true
+            ok.Parent = content
+        else
+            tokenBox.Text = ""
+            tokenBox.PlaceholderText = "Invalid token"
+        end
+    end)
+end
+
+local function showMainFeaturesPage()
+    clearContent()
+
+    makeContentButton("Spawn Rig", 1, Color3.fromRGB(0, 200, 120), spawnRig)
+    makeContentButton("Spawn Block (Kill on Touch)", 2, Color3.fromRGB(200, 60, 60), spawnBlockKillTouch)
+    makeContentButton("Play Scary Sound", 3, Color3.fromRGB(120, 60, 200), playScarySound)
+    makeContentButton("Play Music", 4, Color3.fromRGB(60, 120, 200), playMusic)
+end
+
+local function showPremiumPage()
+    clearContent()
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, -20, 0, 40)
+    title.Position = UDim2.new(0, 10, 0, 20)
+    title.BackgroundTransparency = 1
+    title.Text = premiumUnlocked and "Premium Features" or "Premium Features (Locked)"
+    title.Font = Enum.Font.GothamBold
+    title.TextColor3 = premiumUnlocked and Color3.fromRGB(255, 215, 0) or Color3.fromRGB(200, 200, 200)
+    title.TextScaled = true
+    title.Parent = content
+
+    if not premiumUnlocked then
+        local note = Instance.new("TextLabel")
+        note.Size = UDim2.new(1, -20, 0, 36)
+        note.Position = UDim2.new(0, 10, 0, 64)
+        note.BackgroundTransparency = 1
+        note.Text = "Enter token on Must Read page: vip22"
+        note.Font = Enum.Font.Gotham
+        note.TextColor3 = Color3.fromRGB(220, 220, 220)
+        note.TextScaled = true
+        note.Parent = content
+
+        -- Coming soon placeholders
+        makeContentButton("Spawn Chair (Coming Soon)", 2, Color3.fromRGB(170, 0, 255), function() end)
+        makeContentButton("Shooting Particles (Coming Soon)", 3, Color3.fromRGB(170, 0, 255), function() end)
+        makeContentButton("Neon Decoration (Coming Soon)", 4, Color3.fromRGB(170, 0, 255), function() end)
+    else
+        -- Live premium features
+        makeContentButton("Spawn Chair", 2, Color3.fromRGB(0, 170, 255), spawnChair)
+        makeContentButton("Shooting Particles", 3, Color3.fromRGB(255, 90, 90), spawnShootingParticles)
+        makeContentButton("Neon Decoration", 4, Color3.fromRGB(0, 255, 200), spawnNeonDecoration)
+    end
+end
+
+-- SIDEBAR BUTTONS
+makeSideButton("Must Read", showMustReadPage)
+makeSideButton("Main Features", showMainFeaturesPage)
+makeSideButton("Premium", showPremiumPage)
+
+-- DEFAULT PAGE
+showMustReadPage()
